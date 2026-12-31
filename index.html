@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08121b">
+<meta name="color-scheme" content="dark">
+<title>飞越长安 · 西安 3D 无人机在线模拟飞行</title>
+<meta name="description" content="在浏览器里操控无人机飞越西安：体验《穿越长安·2027汉风长安篇》20个地标 FPV 穿越飞行，或《飞越长安》479平方公里西安大地图自由航拍。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23101e2b'/%3E%3Cpath d='M5 12L20 17L35 12L20 31Z' fill='%236ff0d4'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#071018;
+  --panel:rgba(13,25,37,.78);
+  --border:rgba(218,242,255,.15);
+  --border-hi:rgba(118,242,213,.55);
+  --text:#f3f8fc;
+  --muted:#9fb4c7;
+  --accent:#72f2d4;
+  --gold:#f7c97e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{
+  background:
+    radial-gradient(ellipse 90% 55% at 18% -10%, rgba(44,124,136,.24), transparent 60%),
+    radial-gradient(ellipse 80% 50% at 88% 0%, rgba(235,163,82,.16), transparent 55%),
+    linear-gradient(180deg, #07111a 0%, #060d14 100%);
+}
+.wrap{max-width:1200px;margin:0 auto;padding:28px 24px 56px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:34px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.12em;font-size:16px}
+.brand svg{width:38px;height:28px}
+.brand small{font:600 11px/1 system-ui;letter-spacing:.18em;color:var(--accent);border:1px solid rgba(114,242,212,.4);padding:4px 8px;border-radius:999px}
+.env-badge{font-size:13px;color:var(--muted);padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:rgba(12,24,36,.6)}
+.mobile-warn{display:none;margin-bottom:22px;padding:14px 18px;border-radius:14px;border:1px solid rgba(247,201,126,.45);background:rgba(68,46,16,.38);color:#ffe5b7;font-size:14px}
+.hero{margin-bottom:32px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--accent);font-size:13px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px}
+.eyebrow i{display:block;width:28px;height:2px;background:var(--accent)}
+h1{margin:0 0 12px;font-size:clamp(34px,5vw,56px);line-height:1.15;letter-spacing:.04em;font-weight:800}
+h1 span{background:linear-gradient(90deg,#ffffff 15%,#9df7e2 65%,#ffd89a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin:0;max-width:760px;color:var(--muted);font-size:clamp(15px,1.4vw,18px)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:28px}
+.card{
+  position:relative;display:flex;flex-direction:column;overflow:hidden;
+  border-radius:22px;border:1px solid var(--border);background:var(--panel);
+  backdrop-filter:blur(16px);text-decoration:none;color:inherit;
+  transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease;
+}
+.card:hover{transform:translateY(-4px);border-color:var(--border-hi);box-shadow:0 24px 56px rgba(0,0,0,.48)}
+.card.featured{border-color:rgba(247,201,126,.34)}
+.card.featured:hover{border-color:rgba(247,201,126,.78)}
+.cover{position:relative;aspect-ratio:16/9;overflow:hidden;background:#0c1924}
+.cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s ease}
+.card:hover .cover img{transform:scale(1.04)}
+.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,14,22,.08) 20%,rgba(8,17,27,.86) 100%)}
+.tag{
+  position:absolute;top:14px;left:14px;z-index:2;
+  padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.06em;
+  backdrop-filter:blur(10px);
+}
+.tag.gold{background:rgba(247,201,126,.92);color:#1f1305}
+.tag.cyan{background:rgba(114,242,212,.92);color:#062420}
+.size-pill{
+  position:absolute;top:14px;right:14px;z-index:2;
+  padding:5px 10px;border-radius:999px;font-size:12px;color:#e7f3fb;
+  background:rgba(7,16,24,.72);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px);
+}
+.body{padding:22px 24px 24px;display:flex;flex-direction:column;flex:1}
+.body h2{margin:0 0 8px;font-size:24px;line-height:1.25;letter-spacing:.02em}
+.body p{margin:0 0 16px;color:var(--muted);font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.chips span{
+  font-size:12.5px;color:#d6e7f4;padding:4px 10px;border-radius:8px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
+}
+.cta-row{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+.cta{
+  display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:12px;
+  font-weight:700;font-size:15px;letter-spacing:.03em;
+}
+.cta.gold{background:var(--gold);color:#1f1305}
+.cta.cyan{background:var(--accent);color:#062321}
+.cta-hint{font-size:12.5px;color:var(--muted)}
+.tips{
+  margin-top:28px;padding:20px 24px;border-radius:18px;
+  border:1px solid var(--border);background:rgba(11,22,33,.66);
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;
+}
+.tips h3{margin:0 0 6px;font-size:14px;color:var(--accent);letter-spacing:.05em}
+.tips p{margin:0;font-size:13.5px;color:var(--muted)}
+kbd{
+  display:inline-block;padding:1px 6px;margin:0 2px;border-radius:5px;
+  font:600 12px/1.5 ui-monospace,Consolas,monospace;color:#eef7ff;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);
+}
+footer{margin-top:28px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:12.5px;color:#7d94a8}
+@media (max-width:860px){
+  .grid,.tips{grid-template-columns:1fr}
+  .topbar{flex-direction:column;align-items:flex-start}
+}
+@media (hover:none) and (pointer:coarse){
+  .mobile-warn{display:block}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 56 39" fill="none" stroke="#72f2d4" stroke-width="3.1" stroke-linejoin="round">
+        <path d="M3 12V4h15m20 0h15v8m0 15v8H38m-20 0H3v-8M10 13l18 14 18-14M19 10l9 7 9-7"/>
+      </svg>
+      <span>XI’AN 3D FLIGHT</span>
+      <small>WEBGL 2</small>
+    </div>
+    <div class="env-badge">推荐电脑版 Chrome / Edge 开启硬件加速体验</div>
+  </header>
+
+  <div class="mobile-warn">
+    检测到你正在使用手机或触屏设备：本项目为高精度实时 3D 城市场景，强烈建议在<strong>电脑浏览器（Chrome / Edge）</strong>中打开以获得流畅帧率与完整键盘操控体验。
+  </div>
+
+  <section class="hero">
+    <div class="eyebrow"><i></i><span>VIRTUAL DRONE OVER CHANG’AN</span></div>
+    <h1><span>飞越长安 · 西安三维无人机模拟</span></h1>
+    <p class="lead">无需安装软件、无需连接实体无人机，在浏览器里直接起飞。选择下方的 <strong>FPV 穿越机全景点模式</strong> 或 <strong>大地图自由航拍模式</strong>，以第一视角重游十三朝古都。</p>
+  </section>
+
+  <main class="grid">
+    <a class="card featured" href="./hanfeng/">
+      <div class="cover">
+        <img src="./assets/covers/hanfeng-cover.jpg" alt="穿越长安 · 2027 汉风长安篇" loading="eager">
+        <span class="tag gold">全景点推荐 · FPV 穿越机</span>
+        <span class="size-pill">约 145.3 MB · 缓存后秒开</span>
+      </div>
+      <div class="body">
+        <h2>穿越长安 · 2027 汉风长安篇</h2>
+        <p>内置 20 个精心编排的西安核心地标与电影级穿越航线。按 Enter 跟飞全景大片，飞行途中按下任意方向键即可无缝接管，自由穿梭于汉唐盛景与现代夜色之间。</p>
+        <div class="chips">
+          <span>昆明池汉武楼船</span>
+          <span>汉城湖铜像夕阳</span>
+          <span>西安北站六列高铁</span>
+          <span>元朔大桥翻滚</span>
+          <span>奥体跨年摇滚夜</span>
+          <span>足球中心进球拼字</span>
+          <span>世博园长安塔</span>
+          <span>钟楼零点气球雨</span>
+        </div>
+        <div class="cta-row">
+          <span class="cta gold">进入穿越机试玩 →</span>
+          <span class="cta-hint">Enter 跟飞 · 空格手动起飞</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="card" href="./freeflight/">
+      <div class="cover">
+        <img src="./assets/covers/freeflight-cover.jpg" alt="飞越长安 · 自由航拍模拟器" loading="eager">
+        <span class="tag cyan">加载更快 · 479 km² 自由航拍</span>
+        <span class="size-pill">约 41.9 MB · 缓存后秒开</span>
+      </div>
+      <div class="body">
+        <h2>飞越长安 · 大地图自由航拍</h2>
+        <p>约 479 平方公里西安城区实时漫游，模拟四旋翼航拍手感。支持 14 个地标一键空降、地图定点自动飞往、晴日/落日/华灯三时段切换、一键拍照与无界面高清录像。</p>
+        <div class="chips">
+          <span>钟楼 · 鼓楼 · 永宁门</span>
+          <span>大唐不夜城自动夜游</span>
+          <span>大雁塔 · 小雁塔 · 紫云楼</span>
+          <span>大明宫丹凤门</span>
+          <span>锦业路 CBD</span>
+          <span>西安奥体中心</span>
+          <span>拍照 · 录像 · 手柄</span>
+        </div>
+        <div class="cta-row">
+          <span class="cta cyan">进入大地图自由飞 →</span>
+          <span class="cta-hint">M 地图 · T 切时段 · C 拍照</span>
+        </div>
+      </div>
+    </a>
+  </main>
+
+  <section class="tips" aria-label="快速上手说明">
+    <div>
+      <h3>基础操控</h3>
+      <p>切换到<strong>英文输入法</strong>：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 飞行，<kbd>空格</kbd>/<kbd>Shift</kbd> 升降，<kbd>Q</kbd><kbd>E</kbd> 转向，鼠标拖动调视角，<kbd>X</kbd> 一键急停。</p>
+    </div>
+    <div>
+      <h3>首次加载提示</h3>
+      <p>首次打开需下载三维模型并编译 WebGL 着色器，进度条会实时显示下载量。浏览器会自动缓存模型资源，二次进入将显著提速。</p>
+    </div>
+    <div>
+      <h3>流畅度建议</h3>
+      <p>若画面偏卡，请关闭占用显卡的程序，在 Chrome/Edge 设置中确认开启「图形加速」；自由航拍版可按 <kbd>K</kbd> 切换至「流畅」画质。</p>
+    </div>
+  </section>
+
+  <footer>
+    <span>本站点为纯前端三维可视化模拟体验，未实际放飞无人机；地标、车流、演出与跨年画面均为艺术化呈现。</span>
+    <span>WebGL 2 / Three.js · 纯静态部署版</span>
+  </footer>
+</div>
+</body>
+</html>

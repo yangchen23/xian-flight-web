@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>飞越长安 · 西安无人机模拟飞行</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#111e28">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23101e2b'/%3E%3Cpath d='M5 12L20 17L35 12L20 31Z' fill='%2356e4cd'/%3E%3C/svg%3E">
+<style>:root{
+ --ink:#091924;--jade:#56e5cb;--brass:#f8cb6c;--fog:#a7bac7;--glass:rgba(8,21,30,.57);--paper:#f6fcff;
+ --num:"Bahnschrift","DIN Alternate","Arial",sans-serif;
+ --edge:clamp(18px,2.55vw,52px);--floor:clamp(22px,3.72vh,54px);
+ --mapw:clamp(156px,14.6vw,240px);--maph:calc(var(--mapw)*.69);
+ --zoom:1;--line:rgba(226,242,255,.14);
+ font-family:"Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;color:var(--paper);font-size:15px;background:#10232e;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+body{isolation:isolate;touch-action:none}
+h1,h2,h3,p{margin:0;font-weight:inherit}
+button,a,input{font:inherit;color:inherit;-webkit-appearance:none;appearance:none}
+button{border:0;padding:0;display:inline-flex;cursor:pointer;background:none;align-items:center;justify-content:center;flex-shrink:0;gap:8px;outline-offset:4px;transition:color .2s,background .2s,transform .15s,box-shadow .2s;touch-action:manipulation}
+button:active{transform:scale(.94)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--jade);outline-offset:4px}
+button:hover{color:var(--jade)}
+svg,[data-icon]{display:block;flex-shrink:0;pointer-events:none}
+button>*{pointer-events:none}
+canvas{display:block}
+#view{position:absolute;inset:0;outline:none;width:100%;height:100%;touch-action:none;cursor:grab;background:linear-gradient(#9db5c8,#b2c2c7)}
+#loader{position:fixed;inset:0;z-index:12;background:radial-gradient(ellipse at 50% 63%,#1b3943,#0a1822 69%);display:grid;place-items:center;text-align:center;transition:opacity .35s}
+#loader.ready{opacity:0;pointer-events:none}
+.loading-box{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(440px,90vw)}
+.emblem{width:83px;color:var(--jade);margin-bottom:9px}
+h1{font:normal 44px "STKaiti","KaiTi",serif;letter-spacing:9px;padding-left:9px}
+.loading-box p{font-size:14px;letter-spacing:5px;color:#d2dfe3}
+.load-track{margin-top:32px;width:244px;height:2px;background:#364952;overflow:hidden}
+#bar{display:block;height:100%;background:var(--jade);width:3%;transition:width .3s ease-out}
+#loadingText{font-size:13px;color:var(--fog);line-height:1.8}
+#reload{margin-top:16px;padding:12px 24px;border-radius:9px;background:var(--jade);color:var(--ink)}
+#hud{position:absolute;inset:0;pointer-events:none;opacity:0;text-shadow:0 1px 4px rgba(0,9,16,.64);transition:opacity .25s}
+body.started #hud{opacity:1}
+body.started #hud.concealed{opacity:0}
+#hud button,#reveal,.stick{pointer-events:auto}
+#hud.concealed button,#hud.concealed .stick{pointer-events:none}
+.shade{position:absolute;left:0;right:0}
+.shade.top{top:0;height:clamp(125px,19vh,204px);background:linear-gradient(rgba(5,14,23,.65),rgba(8,18,27,.26) 50%,transparent)}
+.shade.bottom{bottom:0;height:clamp(168px,28vh,335px);background:linear-gradient(transparent,rgba(3,11,18,.12) 28%,rgba(4,12,19,.63) 92%,rgba(5,12,19,.68))}
+header{position:absolute;top:clamp(16px,3.4vh,52px);left:var(--edge);right:var(--edge);display:flex;align-items:flex-start;justify-content:space-between}
+.identity{min-width:185px;flex-shrink:0}
+.heading-line,.status,.status-line,.tools,.mode,.metric>div,.tips,.tips span,.actions,.lower,.instruments,.panel-title,.tabs,.pause-buttons,.panel-footer,.opt,.choice,.tab-body,.control-item{display:flex;align-items:center}
+.heading-line{gap:15px}
+.site-button{font-size:20px;font-weight:600;letter-spacing:.4px;gap:7px;text-shadow:0 1px 5px #15273360}
+.mark{color:var(--jade)}
+.separator,.divider{display:block;border-left:1px solid #ffffff4d;height:16px}
+.status{font-size:14px;gap:8px;white-space:nowrap}
+.status i{width:7px;height:7px;border-radius:100%;box-shadow:0 0 12px #62ffd991;background:#60f5b1}
+.status-line{gap:7px;margin-top:11px;font-size:13px;color:#ebf1f5}
+.status-line time{font:500 15px var(--num);padding-top:2px;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.divider{margin:0 6px;height:12px}
+.mode{gap:7px;letter-spacing:.5px}
+.mode b{font:600 14px/19px var(--num);background:#ffffffea;border-radius:4px;display:inline-block;text-align:center;width:20px;height:18px;color:#16252e;text-shadow:none}
+#padIcon{color:var(--jade);margin-left:4px}
+#compass{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:clamp(275px,32vw,530px);text-align:center}
+#tape{width:100%;height:48px;mask-image:linear-gradient(to right,transparent,black 18%,black 82%,transparent)}
+#azimuth{font:600 20px/1 var(--num);margin-top:1px;padding-left:3px;letter-spacing:1px}
+.tools{gap:clamp(4px,.63vw,14px);margin-top:-2px}
+.quiet,.soft,.glass,.close,.zoom-controls button,#reveal{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.quiet{background:#11212e40;border-radius:50%;width:40px;height:40px}
+.quiet:hover,.soft:hover,.glass:hover,#reveal:hover{color:white;background:rgba(11,31,41,.73)}
+.soft,.glass{background:var(--glass);box-shadow:inset 0 0 0 1px #e7faff2b,0 2px 10px #0a172319}
+.soft{padding:0 17px;min-height:43px;border-radius:24px;font-size:14px;letter-spacing:.03em;font-weight:500}
+.weather{background:#10222e5c;min-height:40px;padding:0 15px}
+.weather span:first-child{color:var(--brass)}
+.aim{position:absolute;left:50%;top:50%;width:20px;height:20px;transform:translate(-50%,-50%);filter:drop-shadow(0 0 2px #06131dcc);opacity:.84}
+.aim:before,.aim:after{content:'';position:absolute;background:white;border-radius:2px}
+.aim:before{left:2px;top:9px;width:16px;height:1.5px}
+.aim:after{top:2px;left:9px;width:1.5px;height:16px}
+#grid{display:none;position:absolute;inset:0;background:linear-gradient(90deg,#fff4 1px,transparent 1px) 0 0/33.3333% 100%,linear-gradient(#fff4 1px,transparent 1px) 0 0/100% 33.3333%}
+#gimbal{position:absolute;top:50%;left:var(--edge);height:clamp(169px,26vh,263px);width:72px;transform:translateY(-50%);justify-content:flex-start;font:normal 13px var(--num);cursor:ns-resize;touch-action:none;color:white;text-shadow:0 1px 3px #000c}
+.ticks{height:100%;position:absolute;inset:0;filter:drop-shadow(0 1px 2px #0006)}
+.ticks i{position:absolute;left:0;width:7px;height:1px;background:#ffffffe5}
+.ticks i.big{width:14px;height:1.5px}
+.ticks em{position:absolute;left:20px;top:-6px;font-style:normal}
+#gimbalValue{position:absolute;left:-5px;min-width:47px;padding:5px 6px 4px;background:#0a172adb;color:var(--jade);border-radius:5px;transform:translateY(-50%);font-size:14px}
+#gimbalValue:after{content:"";position:absolute;left:100%;top:calc(50% - 4px);border-left:5px solid #0a172adb;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.lens{position:absolute;top:50%;right:calc(var(--edge) - 3px);transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:clamp(11px,2vh,24px)}
+.round{width:46px;height:46px;border-radius:50%}
+.zoom{font:500 16px var(--num);letter-spacing:.5px}
+#shutter{padding:5px;background:#07223329;width:73px;height:73px;border:3px solid #fff;box-shadow:0 3px 12px #0a172533;border-radius:50%;margin:3px 0}
+#shutter i{background:#fff;display:block;border-radius:50%;width:100%;height:100%;transition:transform .13s}
+#shutter:hover i{transform:scale(.92)}
+#shutter:active i{transform:scale(.79)}
+.active,.active:hover{color:var(--jade);box-shadow:inset 0 0 0 1.5px var(--jade);background:rgba(10,41,47,.73)}
+.lower{position:absolute;left:var(--edge);right:var(--edge);bottom:var(--floor);gap:clamp(22px,2.3vw,50px);align-items:flex-end}
+.mini{position:relative;display:block;width:var(--mapw);height:var(--maph);border:1px solid #f4fcff91;border-radius:15px;background:#142532;overflow:hidden;box-shadow:0 3px 16px #06121c40;transition:transform .2s,border-color .2s}
+.mini:hover{transform:scale(1.018);border-color:var(--jade);color:#fff}
+#miniMap{height:100%;width:100%}
+.north,.expand,.mini small{position:absolute;text-shadow:none}
+.north{top:8px;left:8px;font:600 12px var(--num);color:#fff}
+.expand{top:6px;right:6px;display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#07131ec4}
+.mini small{font-size:9px;color:#d7e6ed;left:7px;bottom:3px}
+.instruments{align-items:flex-end;margin-bottom:2px;gap:clamp(19px,2.77vw,56px)}
+.metric{min-width:clamp(74px,6.35vw,110px);white-space:nowrap}
+.metric>div{font-size:12px;font-weight:500;color:#e2edf1;gap:5px;margin-bottom:6px;letter-spacing:.65px}
+.metric strong{font:500 clamp(25px,2.2vw,38px)/1 var(--num);font-variant-numeric:tabular-nums;letter-spacing:.1px}
+.metric small{font:400 15px var(--num);color:#edf4f7;margin-left:5px}
+.actions{margin-left:auto;gap:10px;margin-bottom:3px}
+kbd{font:500 12px var(--num),"Microsoft YaHei",sans-serif;min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;padding:1px 4px 0;border-radius:4px;border:1px solid #ffffff66;color:#fafcfd;background-color:#f1faff0a;line-height:1}
+kbd.down{color:#08242e;background:var(--jade);border-color:var(--jade)}
+.actions kbd{margin-left:3px;opacity:.72}
+.tips{position:absolute;left:50%;bottom:calc(var(--floor) + var(--maph) * .76);transform:translateX(-50%);padding:11px 16px;gap:17px;color:#f1f5f7;font-size:12px;letter-spacing:.2px;background:#06141ead;backdrop-filter:blur(14px);border-radius:11px;white-space:nowrap;transition:opacity .42s,transform .42s}
+.tips span,.tips button{gap:3px}
+.tips kbd:last-of-type{margin-right:3px}
+.tips button{gap:4px}
+.tips.vanish{opacity:0;transform:translate(-50%,7px)}
+.tips.vanish button{pointer-events:none!important}
+#auto,#warning,#toast,#target,#fps{position:absolute;white-space:nowrap;background:#081924d9;border-radius:8px;display:flex;align-items:center;gap:8px;font-size:14px;padding:9px 15px}
+#auto,#warning,#toast{left:50%;transform:translateX(-50%);top:clamp(94px,13.3vh,160px)}
+#auto{color:var(--jade)}
+#warning{top:clamp(137px,19.2vh,233px);color:var(--brass)}
+#target{font-size:13px;color:var(--brass);transform:translate(-50%,-50%);padding:7px 10px;border-radius:16px}
+#fps{left:var(--edge);top:calc(var(--floor) + 71px);font:13px var(--num);padding:6px 9px}
+#toast{opacity:0;z-index:8;pointer-events:none;top:auto;bottom:clamp(95px,23%,318px);transition:opacity .25s;max-width:92vw;white-space:normal;box-shadow:0 3px 23px #0002}
+#toast.show{opacity:1}
+#flash{position:fixed;inset:0;background:white;opacity:0;z-index:10;pointer-events:none}
+#flash.snap{animation:snap .4s forwards}
+@keyframes snap{0%{opacity:.79}100%{opacity:0}}
+#reveal{position:absolute;top:var(--floor);right:var(--edge);background:#08192491;width:42px;height:42px;border-radius:50%;opacity:0;transition:opacity .3s}
+#reveal:hover,#reveal.recent{opacity:1}
+.sticks{display:none;position:absolute;left:var(--edge);right:var(--edge);bottom:calc(var(--floor) + 85px);justify-content:space-between}
+.joysticks .sticks{display:flex}
+.stick{width:clamp(92px,14vw,154px);aspect-ratio:1;border-radius:50%;border:1px solid #ffffff6b;display:grid;place-items:center;background:radial-gradient(circle,#08192417,#08192469);touch-action:none}
+.stick:before,.stick:after{content:"";position:absolute;background-color:#fff4}
+.stick:before{height:1px;width:11%}.stick:after{height:70%;width:1px}
+.stick b{width:31%;aspect-ratio:1;border-radius:50%;background:#cfe5eb85;border:2px solid white;z-index:1}
+.stick em{font:12px "Microsoft YaHei",sans-serif;position:absolute;bottom:-22px}
+.joysticks .mini,.joysticks #gimbal,.joysticks .tips{display:none}
+.joysticks .lens{top:38%}
+.joysticks .round{width:39px;height:39px}
+.joysticks #shutter{width:52px;height:52px}
+.joysticks .lens button[data-action="pause"],.joysticks .lens .zoom{display:none}
+
+
+#recordButton i{width:43%;height:43%;border-radius:50%;background:#fb4749;border:1.5px solid #ffebe5;transition:all .13s;box-shadow:0 0 7px #d923232d}
+#recordButton.recording i{border-radius:3px;width:36%;height:36%;border-color:transparent;background:#fff}
+#recordButton.recording{background:#cf3839db;box-shadow:0 0 0 2px #fff}
+#recordButton:hover i{transform:scale(1.11)}
+#recordTime{background:#d33237ed;color:white;font-size:.94em;border-radius:4px;padding:2px 6px;font-weight:600;text-shadow:none;font-variant-numeric:tabular-nums}
+#recordTime::before{content:"";display:inline-block;width:7px;height:7px;background:white;border-radius:100%;margin-right:6px;vertical-align:1px;animation:recPulse 1.3s ease-in-out infinite}
+@keyframes recPulse{50%{opacity:.3}}
+
+#overlay{position:fixed;inset:0;z-index:5;background:rgba(4,15,23,.5);backdrop-filter:blur(8px);display:grid;place-items:center;padding:18px}
+.panel{position:relative;display:flex;max-width:100%;max-height:95vh;border:1px solid #d4efff21;border-radius:22px;background:#0c1a25f5;box-shadow:0 28px 95px #0612195e;overflow:hidden;animation:reveal .24s ease-out}
+@keyframes reveal{from{opacity:.2;transform:translateY(8px)}to{opacity:1;transform:none}}
+.normal{width:min(92vw,690px);max-height:min(90vh,806px);flex-direction:column}
+#settingsPanel{max-width:545px}
+.panel-title{justify-content:space-between;flex:none;padding:25px 28px 19px}
+.panel h2{font-size:22px;font-weight:600;letter-spacing:.7px}
+.panel h3{font-size:17px;font-weight:500;line-height:1.7}
+.panel p{color:var(--fog);font-size:14px;line-height:1.78;margin-top:9px}
+.panel-title p{margin-top:5px;font-size:13px}
+.close,.zoom-controls button{width:36px;height:36px;border-radius:50%;background:#e4f4ff14}
+.close:hover,.zoom-controls button:hover{background:#425968;color:white}
+.tabs{gap:24px;margin:0 28px;border-bottom:1px solid var(--line)}
+.tabs button{font-size:14px;font-weight:500;padding:8px 0 12px;border-bottom:2px solid transparent;color:var(--fog)}
+.tabs .selected{color:var(--jade);border-bottom-color:var(--jade)}
+.tab-body,#settings{padding:14px 28px 24px;overflow:auto;touch-action:pan-y;display:block}
+.tab-body{min-height:min(425px,50vh)}
+.tab-body a,.attribution{color:var(--jade);text-decoration:none}
+.key-table{display:grid;grid-template-columns:1fr 1fr;column-gap:34px;font-size:13px}
+.control-item{min-height:39px;padding:7px 0;gap:10px;justify-content:space-between;border-bottom:1px solid #cfe4f014;color:#c2d0d8}
+.control-item kbd{color:white;border-color:#a6c9d63b;height:23px;padding:1px 7px 0;font-size:13px}
+#padGuide,#about{padding-top:5px}
+.stick-diagram{display:flex;justify-content:space-around;flex-wrap:wrap;gap:20px;padding:24px 0}
+.stick-diagram>div,.stick-diagram>div div{display:flex;gap:12px;align-items:center;color:#a6bfcd;font-size:13px}
+.stick-diagram>div{flex-direction:column;gap:5px}
+.stick-diagram b{font-size:15px;color:var(--jade);font-weight:500;margin-bottom:12px}
+.stick-diagram i{width:84px;height:84px;border-radius:50%;background:radial-gradient(#92b6c9 0 20%,#526d80 21% 26%,#233949 27% 49%,#364d5e 50% 51%,#142535 52%);border:1px solid var(--line)}
+.panel-footer{flex-shrink:0;padding:15px 28px;border-top:1px solid var(--line);justify-content:space-between}
+.panel-footer>button:first-child,.pause-buttons>button{font-size:14px;color:var(--fog)}
+.panel-footer>button:first-child:hover,.pause-buttons>button:hover{color:white}
+.primary,.secondary{border-radius:9px;font-size:14px;min-height:37px;padding:0 24px;background:var(--jade);color:#08231f;font-weight:600}
+.secondary{background:#334956;color:#fff;font-weight:500}
+.primary:hover{background:#82efd9;color:#102329}
+.secondary:hover{background:#425a67}
+#settings{padding-top:0;padding-bottom:6px}
+.opt{padding:11px 0;min-height:51px;justify-content:space-between;border-top:1px solid #ffffff14;gap:15px;font-size:14px}
+.opt small{font:13px var(--num);color:var(--jade);margin-left:10px}
+.choice{border-radius:10px;padding:3px;background:#31445172}
+.choice button{font-size:13px;padding:6px 14px;border-radius:7px;color:#a3bac8}
+.choice button:hover{color:white}
+.choice .selected{color:var(--jade);background:#3b5563aa}
+.switch{width:41px;height:23px;padding:3px;border-radius:18px;background:#42535f;justify-content:start}
+.switch:before{display:block;content:"";width:17px;height:17px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch[aria-checked=true]{background:#31b79c}
+.switch[aria-checked=true]:before{transform:translateX(18px)}
+.opt input{height:4px;width:174px;border-radius:10px;background:#3d5565;outline-offset:7px;cursor:pointer;accent-color:var(--jade)}
+.opt input::-webkit-slider-thumb{appearance:none;height:15px;width:15px;background:var(--jade);border-radius:50%}
+#pausePanel{width:336px;padding:32px;align-items:center;flex-direction:column;text-align:center}
+#pausePanel>[data-icon]{margin-bottom:13px;padding:11px;color:var(--jade);border:1px solid #66efde55;border-radius:50%}
+#pausePanel .primary{width:100%;min-height:44px;margin-top:21px}
+.pause-buttons{width:100%;justify-content:space-evenly;padding-top:22px}
+#mapPanel{width:min(1152px,94vw);height:min(806px,89vh);background:#0f1f2b}
+.map-sidebar{width:clamp(262px,26vw,315px);display:flex;flex-direction:column;box-shadow:6px 0 26px #07192437;z-index:1}
+.map-sidebar .panel-title{padding:25px 21px 14px}
+.night-tour{margin:1px 11px 10px;min-height:58px;flex:none;padding:6px 10px;gap:13px;border-radius:10px;background:linear-gradient(111deg,#50372d,#302a29);border:1px solid #efb0634a;color:#ffce84}
+.night-tour svg{margin:0 6px;flex-shrink:0}
+.night-tour span{font-size:15px;font-weight:600;text-align:left;flex:1}
+.night-tour small{color:#e0c3a9;display:block;font-size:12px;font-weight:400;line-height:1.3;margin-top:3px}
+.night-tour kbd{color:#ffd59e;border-color:#ffdc9f55}
+.night-tour:hover{background:#5b3f2b}
+#mapPanel>.close{position:absolute;top:18px;right:19px;background:#0e1c26ce;z-index:2}
+.chart{position:relative;flex:1;min-width:0;min-height:0}
+#chart{touch-action:none;width:100%;height:100%;cursor:crosshair}
+#sites{display:flex;flex-direction:column;gap:4px;padding:0 10px 16px;overflow:auto;touch-action:pan-y;scrollbar-width:thin}
+.place{padding:8px 9px;justify-content:flex-start;gap:13px;border-radius:11px;min-height:60px;border:1px solid transparent;text-align:left}
+.place.selected{background:#193640;border-color:#54e6c94d}
+.place:hover{background-color:#243946}
+.place>div{text-align:left;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.place strong{font-size:15px;font-weight:500;line-height:1.6}
+.place small{color:var(--fog);font:12px var(--num),"Microsoft YaHei";display:block;margin-top:3px}
+.place i{width:68px;height:46px;border-radius:6px;background:#243543 center / cover no-repeat;flex-shrink:0}
+.place kbd{border-color:#e2f3ff47;color:var(--fog);margin-right:1px}
+.place.selected kbd,.place.selected strong{color:var(--jade)}
+.map-scale{position:absolute;bottom:32px;left:24px;pointer-events:none}
+.map-scale span{display:block;text-align:center;border:solid #cadbe5;border-width:0 1px 1px 1px;font:12px var(--num);height:6px;line-height:0}
+.attribution{position:absolute;left:23px;bottom:7px;font-size:11px;color:#b2c6cf}
+.map-caption{position:absolute;left:50%;bottom:18px;white-space:nowrap;transform:translateX(-50%);color:#c3d6de;background:#0a1824c9;font-size:13px;border-radius:14px;padding:6px 13px;pointer-events:none}
+.zoom-controls{position:absolute;right:19px;bottom:22px;display:flex;flex-direction:column;gap:6px}
+.zoom-controls button{background:#112532db;border:1px solid var(--line);border-radius:10px}
+#point{position:absolute;bottom:50px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#0c1b26f5;border:1px solid var(--line);padding:15px;box-shadow:0 10px 45px #05101977;border-radius:14px;text-align:center}
+#pointText{font-size:14px;margin:0 0 13px}
+#point button{padding:0 17px;margin:0 4px}
+@media(min-width:1800px) and (min-height:950px){
+ .round{width:54px;height:54px}.weather{padding:0 19px}
+ .quiet{height:46px;width:46px}.site-button{font-size:23px}
+ .status,.soft,.mode{font-size:16px}.tips,.metric>div{font-size:14px}
+ .tips{bottom:calc(var(--floor) + 110px);padding:13px 20px}
+ kbd{font-size:14px;min-width:23px;height:23px}
+}
+@media(max-width:1100px){
+ .actions kbd{display:none}
+ .quiet{width:36px;height:36px}.weather{min-height:36px}
+ #compass{width:25vw}.site-button{font-size:18px}
+ .tips{gap:11px;bottom:calc(var(--floor) + 83px)}
+ .metric small{font-size:13px}.instruments{gap:18px}
+ #shutter{width:64px;height:64px}
+ .soft{padding:0 13px}.actions{gap:7px}
+ .heading-line{gap:10px}
+ #mapPanel .map-caption{bottom:55px}
+}
+@media(max-width:900px){
+ .instruments{gap:14px}.metric{min-width:58px}.metric>div{font-size:11px;letter-spacing:0}
+ .metric strong{font-size:22px}.metric>div span{display:none}
+ .actions .soft{padding:0 10px;font-size:13px;gap:5px}
+ .tips{bottom:calc(var(--floor) + 68px);padding:8px 10px}
+ .tips span:nth-child(4){display:none}
+ .heading-line .status{font-size:12px;gap:4px}.weather #sunText{display:none}.weather{width:36px;padding:0}
+ .lower{gap:16px}.tools{gap:4px}.tools .quiet,.tools .weather{width:33px;height:33px;min-height:33px}
+ #compass{width:22vw}.mini{width:133px;height:96px}
+ .lens .round{width:40px;height:40px}.key-table{gap:0 18px}.control-item{font-size:12px}
+ .key-table kbd{font-size:12px}
+}
+@media(max-width:740px),(max-height:560px){
+ :root{--edge:15px;--floor:16px}
+ .lower{flex-wrap:wrap;gap:6px 14px}.mini{display:none}
+ .tips{display:none}
+ .identity{min-width:0}
+ #gimbal{height:140px;left:19px}.lens{gap:9px}
+ .status-line{font-size:11px;margin-top:6px}.site-button{font-size:16px;gap:4px}.heading-line{gap:7px}
+ #shutter{width:51px;height:51px;padding:3px}
+ .lens .round{width:37px;height:37px}
+ .panel-title{padding:17px 20px}.panel h2{font-size:19px}
+ .panel-title p{font-size:12px;margin-top:3px}
+ .normal{max-height:93vh}
+ .tabs{margin:0 20px;gap:17px}
+ .tabs button{font-size:13px}
+ .panel-title .close{width:31px;height:31px}
+ .tab-body,#settings{padding:10px 19px}
+ .shade.bottom{height:133px}
+ #mapPanel{height:93vh;width:95vw}
+ #chart{width:100%}
+ .map-sidebar{width:225px}.place i{width:50px;height:37px}.place{gap:8px;padding:5px 7px;min-height:51px}
+ .map-sidebar .panel-title{padding:17px 14px 10px}.map-sidebar .panel-title p{display:none}
+ #mapPanel .map-caption{display:none}
+ #point{bottom:48px}
+}
+@media(max-width:640px){
+ #compass{top:69px;width:52vw}
+ #tape{height:41px}#azimuth{font-size:16px}
+ #auto,#warning{font-size:12px;top:158px}
+ #warning{top:196px}
+ .heading-line .status,.heading-line .separator{display:none}
+ .status-line{margin-top:6px}
+ .tools .sound{display:none}
+ .key-table{grid-template-columns:1fr}
+ .panel-title p{font-size:12px}
+ .tabs{gap:13px}.tab-body{min-height:0}
+ .opt{gap:6px;font-size:13px}
+ .choice button{padding:6px 10px;font-size:12px}
+ .opt input{width:37vw}
+ .instruments{width:100%;justify-content:space-between;gap:6px;order:2}
+ .metric small{font-size:11px;margin-left:3px}.metric>div{margin-bottom:5px}.metric strong{font-size:21px}
+ .actions{width:100%;justify-content:center;margin-bottom:9px;order:1}
+ .actions .soft{min-height:32px;font-size:12px;padding:0 14px}
+ .sticks{bottom:calc(var(--floor) + 139px)}
+ .joysticks .lens{top:42%}
+ .joysticks .lens #orbitButton{display:none}
+ #mapPanel{flex-direction:column-reverse}.chart{width:100%}
+ .map-sidebar{width:100%;height:198px}.map-sidebar .panel-title{display:none}
+ #sites{display:grid;grid-template-columns:1fr 1fr;gap:3px 5px;padding:8px}
+ .place{padding:4px;min-height:53px}
+ .place kbd{display:none}
+ .place strong{font-size:14px}
+ .place small{font-size:11px}
+ #point{padding:11px;font-size:12px;bottom:34px}
+ #point button{font-size:12px;padding:0 12px}
+ #toast{font-size:12px;bottom:33%}
+ .map-scale{display:none}
+}
+@media(max-height:485px){
+ header{top:12px}
+ #compass{top:-7px}
+ #tape{height:35px}
+ #azimuth{font-size:15px}
+ .lens{top:50%;gap:7px}.joysticks .lens{top:46%}
+ .lens button[data-action="pause"],.lens button[data-action="orbit"]{display:none}
+ .joysticks .lens{right:18%;top:47%}
+ .joysticks .sticks{bottom:80px}
+ #auto{top:53px;font-size:11px}
+ #warning{top:84px;font-size:11px}
+ .normal{max-height:92vh}
+ .shade.top{height:88px}
+ #pausePanel{padding:17px}
+}
+@media(pointer:coarse){#reveal{opacity:.6}}
+@media(prefers-reduced-motion:reduce){*,*:after,*:before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+</style>
+<!--
+three
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+fflate
+MIT License
+
+Copyright (c) 2023 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+mp4-muxer
+MIT License
+
+Copyright (c) 2023 Vanilagy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+</head>
+<body>
+<canvas id="view" aria-label="西安三维飞行场景。按问号查看控制，按 M 打开地图。" tabindex="0"></canvas>
+<div id="loader">
+  <div class="loading-box">
+    <svg class="emblem" viewBox="0 0 96 72" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+      <path d="M0 45 29 48 48 65 67 48 96 45M16 39Q39 39 48 28 57 39 80 39L69 44H27ZM21 28Q40 28 48 17 56 28 75 28L64 32H32ZM26 16Q42 17 48 5 54 17 70 16L64 20H32ZM48 0V6M33 21V26M63 21V26M30 33V38M66 33V38M30 45V49M66 45V49"/>
+    </svg>
+    <h1>飞越长安</h1>
+    <p>西安无人机飞行模拟</p>
+    <div class="load-track"><i id="bar"></i></div>
+    <div id="loadingText" role="status">正在准备飞行场景</div>
+    <button id="reload" hidden>重新加载</button>
+  </div>
+</div>
+<div id="hud">
+ <div class="shade top"></div><div class="shade bottom"></div>
+ <header>
+  <div class="identity">
+   <div class="heading-line">
+    <button class="site-button" data-action="map" title="飞行地图与地标切换 (M)" aria-label="飞行地图与地标切换">
+      <span class="mark" data-icon="pin" data-size="21"></span><span id="siteName">西安 · 钟楼</span><span data-icon="down" data-size="18"></span>
+    </button>
+    <span class="separator"></span>
+    <div class="status"><i></i><span id="status">悬停</span></div>
+   </div>
+   <div class="status-line"><button class="mode" data-action="mode" title="切换平稳、普通、运动挡 (N)"><b id="modeName">N</b><span id="modeText">普通挡</span></button><span class="divider"></span><span data-icon="clock" data-size="15"></span><time id="elapsed">00:00</time><time id="recordTime" hidden>00:00</time><span id="padIcon" data-icon="gamepad" data-size="20" hidden></span></div>
+  </div>
+  <div id="compass"><canvas id="tape" aria-hidden="true"></canvas><div id="azimuth">328°</div></div>
+  <nav class="tools" aria-label="飞行设置">
+   <button class="soft" type="button" onclick="location.href='../'" title="返回版本选择首页">← 首页</button>
+   <button class="soft weather" data-action="time" title="切换光照 (T)"><span id="sunIcon" data-icon="sun" data-size="19"></span><span id="sunText">晴日</span></button>
+   <button class="quiet sound" data-action="sound" title="开启或关闭桨声 (B)" aria-label="飞行音效"><span data-icon="mute" id="speaker"></span></button>
+   <button class="quiet" data-action="settings" title="飞行设置 (K)" aria-label="飞行设置"><span data-icon="settings"></span></button>
+   <button class="quiet help" data-action="help" title="操作说明 (?)" aria-label="操作说明"><span data-icon="help"></span></button>
+   <button class="quiet" data-action="full" title="全屏 (F)" aria-label="切换全屏"><span data-icon="full" id="fullIcon" data-size="24"></span></button>
+  </nav>
+ </header>
+ <div class="aim" id="aim"></div><div id="grid"></div>
+ <button id="gimbal" aria-label="云台俯仰，点击或拖动调整" title="云台俯仰 (↑ / ↓)">
+   <div class="ticks"></div><div id="gimbalValue">−18°</div>
+ </button>
+ <div class="lens">
+   <button class="glass round" id="viewButton" data-action="view" title="切换跟随视角 (V)" aria-label="切换视角"><span data-icon="drone" id="viewIcon"></span></button>
+   <button class="glass round zoom" id="zoom" data-action="zoom" title="切换变焦 (滚轮)">1×</button>
+   <button id="shutter" data-action="photo" aria-label="拍摄无界面照片" title="保存无界面航拍照片 (C)"><i></i></button>
+   <button class="glass round" id="recordButton" data-action="video" title="开始录像 (Y)" aria-label="开始录像" aria-pressed="false"><i></i></button>
+   <button class="glass round" id="orbitButton" data-action="orbit" title="自动环绕最近地标 (O)" aria-label="环绕地标"><span data-icon="orbit" data-size="26"></span></button>
+   <button class="glass round" data-action="pause" title="暂停 (P)" aria-label="暂停飞行"><span data-icon="pause" data-size="20"></span></button>
+ </div>
+ <div class="sticks"><div class="stick"><b></b><em>升降 · 转向</em></div><div class="stick"><b></b><em>前后 · 左右</em></div></div>
+ <div id="target" hidden><span data-icon="pin" data-size="18"></span><span></span></div>
+ <div class="lower">
+   <button data-action="map" class="mini" title="飞行地图 (M)" aria-label="打开飞行地图">
+     <canvas id="miniMap"></canvas><span class="north">N</span><span data-icon="expand" data-size="15" class="expand"></span>
+     <small>© OpenStreetMap</small>
+   </button>
+   <div class="instruments">
+    <div class="metric"><div><span data-icon="altitude" data-size="16"></span>高度</div><strong id="alt">43.0</strong><small>m</small></div>
+    <div class="metric"><div><span data-icon="distance" data-size="16"></span>距起飞点</div><strong id="dist">0.0</strong><small>m</small></div>
+    <div class="metric"><div><span data-icon="speed" data-size="16"></span>水平速度</div><strong id="speed">0.0</strong><small>m/s</small></div>
+    <div class="metric"><div><span data-icon="vertical" data-size="16"></span>垂直速度</div><strong id="vertical">0.0</strong><small>m/s</small></div>
+   </div>
+   <div class="actions">
+    <button data-action="home" class="soft" id="homeButton" title="返回本次起飞点 (R)"><span data-icon="home" data-size="19"></span><span id="homeText">返航</span><kbd>R</kbd></button>
+    <button data-action="land" class="soft" id="landButton" title="自动降落或起飞 (G)"><span data-icon="land" id="landIcon" data-size="20"></span><span id="landText">降落</span><kbd>G</kbd></button>
+   </div>
+ </div>
+ <div class="tips" id="tips">
+   <span><kbd data-key="KeyW">W</kbd><kbd data-key="KeyA">A</kbd><kbd data-key="KeyS">S</kbd><kbd data-key="KeyD">D</kbd> 平移</span>
+   <span><kbd data-key="KeyQ">Q</kbd><kbd data-key="KeyE">E</kbd> 转向</span>
+   <span><kbd data-key="Space">空格</kbd><kbd data-key="ShiftLeft">Shift</kbd> 升降</span>
+   <span><kbd data-key="ArrowUp">↑</kbd><kbd data-key="ArrowDown">↓</kbd> 云台</span>
+   <button data-action="site" data-value="12" title="大唐不夜城夜景"><kbd>U</kbd> 不夜城</button>
+   <button data-action="map" title="选择十四处机位"><kbd>M</kbd> 地图</button>
+   <button data-action="help" title="更多操作"><kbd>?</kbd> 更多</button>
+ </div>
+ <div id="auto" hidden></div>
+ <div id="warning" hidden><span data-icon="warning" data-size="18"></span><span></span></div>
+ <div id="fps" hidden></div>
+</div>
+<button id="reveal" data-action="hud" hidden aria-label="恢复飞行界面" title="恢复界面 (H)"><span data-icon="view"></span></button>
+<div id="flash"></div>
+<div id="toast" role="status"></div>
+<div id="overlay" hidden>
+ <section class="panel" id="mapPanel" role="dialog" aria-modal="true" aria-labelledby="mapTitle" hidden>
+  <div class="map-sidebar">
+   <div class="panel-title"><div><h2 id="mapTitle">飞行地图</h2><p>选择地标，直接切换到空中机位</p></div></div>
+   <button class="night-tour" data-action="tour" title="从开元广场开始夜游，可随时手动接管">
+     <svg width="27" height="27" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"><path d="M18 5a10 10 0 1 0 5 15A11 11 0 0 1 18 5Z"/><path d="M22 5v7M18.5 8.5h7M17.5 14v2M16.5 15h2"/></svg>
+     <span>不夜城夜游<small>开元广场 → 大雁塔</small></span><kbd>F2</kbd>
+   </button>
+   <div id="sites"></div>
+  </div>
+  <div class="chart">
+    <canvas id="chart" aria-label="西安飞行地图，可拖动或滚轮缩放，点击地图标记位置"></canvas>
+    <div class="map-scale"><span id="scale"></span></div>
+    <div class="zoom-controls">
+     <button data-action="overview" title="显示全部地标" aria-label="显示全部地标">全图</button>
+     <button data-action="locate" title="定位飞行器" aria-label="定位飞行器"><span data-icon="locate"></span></button>
+     <button data-action="mapIn" title="放大" aria-label="放大"><span data-icon="plus"></span></button>
+     <button data-action="mapOut" title="缩小" aria-label="缩小"><span data-icon="minus"></span></button>
+    </div>
+    <div id="point" hidden>
+      <div id="pointText"></div>
+      <button data-action="mark" class="secondary">只做标记</button><button data-action="goto" class="primary">自动飞往</button>
+    </div>
+    <div class="map-caption" id="mapHint">点击地图选点 · 滚轮缩放 · 拖动平移</div>
+    <a class="attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 贡献者</a>
+  </div>
+  <button class="close" data-action="close" aria-label="关闭地图"><span data-icon="x"></span></button>
+ </section>
+ <section class="panel normal" id="helpPanel" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+  <div class="panel-title"><div><h2 id="helpTitle">操作说明</h2><p>松开按键会减速悬停，按 X 立即刹停。</p></div><button class="close" data-action="close" aria-label="关闭说明"><span data-icon="x"></span></button></div>
+  <div class="tabs"><button data-action="helpTab" data-value="0" class="selected">键盘与鼠标</button><button data-action="helpTab" data-value="1">双摇杆手柄</button><button data-action="helpTab" data-value="2">场景资料</button></div>
+  <div class="tab-body">
+   <div id="keyTable" class="key-table"></div>
+   <div id="padGuide" hidden>
+    <h3 id="padText">连接标准双摇杆手柄后，按任意手柄键激活。</h3>
+    <div class="stick-diagram">
+      <div><b>左摇杆</b><span>上升</span><div>左转 <i></i> 右转</div><span>下降</span></div>
+      <div><b>右摇杆</b><span>前进</span><div>左移 <i></i> 右移</div><span>后退</span></div>
+    </div>
+    <p>采用常见的美国手布局。LT / RT 调云台，LB / RB 调变焦，A 起降，B 刹停，X 拍照，Y 切换视角。左摇杆按下返航，右摇杆按下调云台回中。</p>
+    <p>使用浏览器 Gamepad 接口。仅支持系统能识别的游戏手柄，未适配大疆专用遥控器。</p>
+   </div>
+   <div id="about" hidden>
+     <h3>飞越长安</h3>
+     <p>按 U 到大唐不夜城，按 I 到开元广场。两个机位默认华灯时段，按 T 更换光照。切换地标会更新起飞点和轨迹。</p>
+     <p>按 F2 从开元广场向北自动夜游，约 1.5 公里。移动、转向或拖动鼠标可以随时接管。按 X 刹停，按 R 返回开元广场。</p>
+     <p>从钟楼到锦业路、奥体中心，约 479 平方公里可连续飞行。高度从虚拟地面起算。</p>
+     <p>补充建筑轮廓取自 <a href="https://doi.org/10.5281/zenodo.8174931" target="_blank" rel="noopener">Qian Shi 等的东亚建筑数据</a>（CC BY 4.0），已经裁剪、投影变换、筛选和简化。</p>
+     <p>地表融合了 2025 年 9 月 1 日的 Sentinel-2 真彩色影像。Contains modified Copernicus Sentinel data (2025).</p>
+     <p>街道、城墙与楼体轮廓来自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 贡献者</a>（ODbL），由 <a href="https://download.geofabrik.de/asia/china/shaanxi.html" target="_blank" rel="noopener">Geofabrik</a> 提供提取数据。普通建筑高度参考 <a href="https://doi.org/10.5281/zenodo.7923866" target="_blank" rel="noopener">CNBH-10 m</a>，部分高度和外观为估算。</p>
+     <p>地标采用参数化建模。山脊取自 <a href="https://copernicus-dem-90m.s3.amazonaws.com/readme.html" target="_blank" rel="noopener">Copernicus DEM GLO-90</a>。天空和部分材质来自 <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>（CC0）。完整署名见项目说明。</p>
+     <p>produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved</p>
+     <p>CNBH-10 m 由 Wanben Wu 发布。两套建筑数据的许可均为 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。合成后的矢量数据库保存在本页的 file-city 数据块，按 ODbL 1.0 共享。</p>
+     <p>仅供虚拟游览。街景、飞行参数和避障均为模拟，不接入真机，不提供真实空域、气象或航线信息。</p>
+   </div>
+  </div>
+ </section>
+ <section class="panel normal" id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingTitle" hidden>
+  <div class="panel-title"><h2 id="settingTitle">飞行设置</h2><button class="close" data-action="close" aria-label="关闭设置"><span data-icon="x"></span></button></div>
+  <div id="settings"></div>
+  <div class="panel-footer"><button data-action="defaults">恢复默认</button><button class="primary" data-action="close">完成</button></div>
+ </section>
+ <section id="pausePanel" role="dialog" aria-modal="true" aria-label="飞行已暂停" class="panel" hidden>
+  <span data-icon="pause" data-size="26"></span><h2>飞行已暂停</h2><p id="pausedHere"></p>
+  <button class="primary" data-action="close"><span data-icon="play" data-size="16"></span>继续飞行</button>
+  <div class="pause-buttons"><button data-action="map">切换地标</button><button data-action="restart">重置机位</button></div>
+ </section>
+</div>
+<script type="text/plain" id="groundWorker">(()=>{var g=Math.PI,w=g*2,K=g/180,Z=180/g,P=(e,t,o)=>Math.min(o,Math.max(t,e));function V(e,t,o,r,a){let i=Math.cos(o),l=Math.sin(o);return[e+r*i+a*l,t-r*l+a*i]}var G=(e,t)=>V(6968,-12982,-.133,e,t),M=(e,t,o,r=1)=>[...G(e,t),-.133,o,r],L=[M(-114,339,34,2),M(2,339,32,2),M(105,339,29,2),M(262,340,31,2),M(681,327,45,2),M(11,-296,35),M(232,-296,30),M(538,-296,36),[-6087,7329,0,23,1],[-5942,7460,0,27,1],[-5814,7431,0,22,1],[-6249,7133,0,21,1],[-6104,7211,0,21,1]];function c(e,t,o,r,a,i){e.fillStyle=i,e.fillRect(t-r*.5,o-a*.5,r,a)}function T(e,t,o,r,a,i){e.fillStyle=i,e.beginPath(),e.ellipse(t,o,r,a,0,0,w),e.fill()}function v(e,t,o,r){e.beginPath();for(let a of t)e.lineTo(...a);e.strokeStyle=r,e.lineWidth=o,e.stroke()}function y(e,t,o=6.9){v(e,t,o+1.56,"#d0caba"),v(e,t,o+.43,"#656362"),v(e,t,o,"#747675")}function E(e,t,o,r,a,i){e.save(),e.translate(t,o),e.rotate(-r);let l=a*2.79,s=(i-1)*19.25+17.7;c(e,0,0,l+14.8,s+2.45,"#b8b3a6"),c(e,0,0,l+13.3,s+.95,"#797878");for(let f=0;f<i;f++){let d=(f-(i-1)*.5)*19.25;c(e,0,d,l+1,6.43,"#696b6d");for(let h=0;h<a;h+=5)c(e,(h-(a-1)*.5)*2.79,d,3.8,.13,"#d3cda6");for(let h of[-1,1]){for(let p=0;p<=a;p++){let m=(p-a*.5)*2.79;c(e,m,d+5.97*h,.134,5.32,"#d8d4bc"),p<a&&c(e,m+1.39,d+8.16*h,1.47,.22,"#353e3e")}c(e,0,d+3.31*h,l,.141,"#d9d4c5")}f>0&&c(e,0,d-9.625,l+1.8,1.64,"#516333")}e.restore()}function F(e){e.save();for(let[t,o,r,a]of[[-6092,7376,114,161],[-5944,7380,125,157],[-5812,7377,90,155],[-6249,7189,118,111],[-6101,7177,105,136],[-5818,7494,91,65]]){c(e,t,o,r,a,"#b4b0aa");for(let i=0;i<a-1;i+=4.16)c(e,t,o+i-a*.5,r,.149,"#8e8c83");for(let i=0;i<r-1;i+=4.16)c(e,t+i-r*.5,o,.136,a,"#938d84");for(let i of[-1,1])c(e,t+i*(r*.5-1.97),o,1.08,a-4,"#8a8175"),c(e,t,o+i*(a*.5-1.97),r-4,1.08,"#8a8175")}y(e,[[-6162,7312],[-6031,7312],[-6029,7479],[-6159,7479]]),y(e,[[-6029,7434],[-6029,7450],[-5871,7451],[-5862,7443],[-5862,7316],[-5747,7316]]),y(e,[[-6028,7324],[-5988,7324],[-5982,7313],[-5906,7313],[-5901,7324],[-5862,7324]]),y(e,[[-5821,7418],[-5780,7418],[-5780,7469],[-5861,7469],[-5861,7441]]),y(e,[[-6321,7234],[-6304,7234],[-6304,7132],[-6299,7125],[-6180,7125]]),y(e,[[-6166,7224],[-6179,7224],[-6181,7231],[-6294,7231],[-6303,7223]]),y(e,[[-6160,7200],[-6054,7200],[-6054,7120],[-6144,7120],[-6152,7131],[-6152,7185]]);for(let[t,o,r,a]of[[-6243,7238,89,5],[-5940,7302,87,6],[-5816,7305,54,7],[-6140,7407,5,114],[-5876,7376,8,122],[-6039,7408,6,121],[-5814,7407,85,6],[-5940,7478,107,5],[-6097,7231,73,4],[-6046,7170,6,90],[-6190,7175,6,88],[-6090,7347,80,5]])c(e,t,o,r+1.02,a+1.02,"#d3cebc"),c(e,t,o,r,a,"#546737"),c(e,t,o,r*.89,a*.81,"#728b4a");for(let[t,o,r,a]of[[-6090,7361,64,5],[-5945,7323,64,7.8],[-6242,7226,64,5]])for(let i of[-1,1]){let l=t+i*(r*.31);c(e,l,o,r*.41,a,"#796c5d"),c(e,l,o,r*.41-1.42,a-1.31,"#6c8754"),c(e,l,o,r*.41-2.7,1.19,"#aa4733")}for(let t of L)t[0]<0&&E(e,...t);e.restore()}function j(e){e.save(),e.translate(6968,-12982),e.rotate(.133);for(let[t,o,r,a]of[[-12,319,382,95],[208,320,249,93],[689,320,225,93],[783,30,101,519],[210,-297,1042,39],[-261,166,94,214]])c(e,t,o,r,a,"#7a8d50");for(let[t,o]of[[-243,200],[5,216],[319,264],[661,304]]){c(e,t,-407,o,122,"#829459"),c(e,t,-405,o-14,91,"#667c47"),c(e,t,-405,o-26,79,"#9c9c7c");for(let r of[-1,1])for(let a=0;a<3;a++){let i=t+(a-1)*(o-33)/3;c(e,i,-405+r*24,(o-49)/3,28,r===1?"#748745":"#737e46"),c(e,i,-405+r*24,(o-66)/3,20,"#62763e")}y(e,[[t-o*.53,-403],[t+o*.5,-403]],5.16),v(e,[[t,-477],[t,-348]],6.81,"#bfb7a3"),e.beginPath(),e.ellipse(t,-403,18.41,16.21,0,0,w),e.lineWidth=4.8,e.strokeStyle="#c4bcaa",e.stroke(),T(e,t,-403,14,12,"#61713f"),T(e,t,-403,8.9,6.7,"#9c533d")}for(let[t,o]of[[-23,334],[311,272],[668,342]]){c(e,t,456,o,84,"#82925c"),c(e,t,453,o-17,45,"#74864f"),v(e,[[t-o*.5,440],[t+o*.5,440]],6.2,"#bdb29b");for(let r of[-1,1])v(e,[[t+o*.4*r,403],[t+o*.36*r,445],[t+o*.2*r,494]],6,"#bdb49b")}for(let t of[312,359])y(e,[[-203,t],[-185,t-6],[320,t-6],[351,t],[567,t+1],[809,t+1]],6.6);y(e,[[-171,375],[-171,302],[-163,290],[279,290],[312,304],[313,369]]),y(e,[[189,377],[189,287]]),y(e,[[585,375],[585,303],[603,295],[779,295],[797,307],[802,379]]),y(e,[[810,302],[810,136],[801,114],[801,-89],[812,-106],[810,-189]]);for(let t of[-281,-309])y(e,[[-311,t],[318,t],[382,t],[714,t]],4.94);for(let t of[-273,-102,133,314,646])v(e,[[t,-327],[t,-273],[t+12,-246]],8.4,"#bcb2a0");for(let[t,o]of[[-216,98],[217,-124],[217,132],[654,-173],[641,186]]){e.beginPath(),e.ellipse(t,o,42,37,0,0,w),e.lineWidth=4.8,e.strokeStyle="#b2a38d",e.stroke(),T(e,t,o,33,30,"#657c47"),T(e,t,o,14,12,"#ada18e"),T(e,t,o,10,8,"#596a2f");for(let r=0;r<5;r++){let a=w*r/5;v(e,[[t+Math.cos(a)*12,o+Math.sin(a)*10],[t+Math.cos(a)*41,o+Math.sin(a)*36]],3.25,"#b7a792")}}for(let t of[-1,1])v(e,[[-201,t*33],[-224,t*39],[-287,t*39],[-341,t*29]],8.5,"#b6b1a3"),v(e,[[192,t*56],[213,t*68],[247,t*69],[293,t*64],[358,t*59],[656,t*59],[708,t*42],[772,t*29]],5.23,"#bdb09c"),v(e,[[688,t*14],[730,t*23],[774,t*18],[846,t*32]],7.5,"#bcb8a8");for(let t of[-1,1]){let o=[];for(let r=0;r<=62;r++){let a=(r/62-.5)*2.501;o.push([229*Math.sin(a),t*242*Math.cos(a)])}v(e,o,6.27,"#b9ac93"),v(e,o,4.2,"#c0b398")}for(let t=0;t<12;t++){let o=w*t/12;if(Math.abs(Math.sin(o))>.998||Math.sin(o)<-.68&&Math.cos(o)<0)continue;let r=[188*Math.sin(o),198*Math.cos(o)],a=[229*Math.sin(o),242*Math.cos(o)];v(e,[r,a],12.6,"#b4ae9d"),v(e,[r,a],9.9,"#cbc1ad"),T(e,a[0],a[1],8,9,"#b3a998")}c(e,-233,-165,110,193,"#90967b"),c(e,-233,-165,103,189,"#586e40"),e.beginPath(),e.ellipse(415,190,145,146,0,0,w),e.lineWidth=6,e.strokeStyle="#bbaf96",e.stroke();for(let[t,o]of[[421,80],[604,90],[534,-64],[734,8]])v(e,[[t,o],[t+45,o+2],[t+76,o-10]],6.5,"#b9ad92");e.restore();for(let t of L)t[0]>0&&E(e,...t)}var N=["","#829161","#7b9855","#667946","#63915a","#bdb6a8","#396d79"];function S(e,t,o=!0){o&&e.beginPath(),e.moveTo(t[0]*.1,t[1]*.1);for(let r=2;r<t.length;r+=2)e.lineTo(t[r]*.1,t[r+1]*.1)}function R(e,t){e.beginPath();for(let o of t)S(e,o,!1),e.closePath()}function _(e,t,o,r){let{k:a,w:i,mode:l,p:s}=t;if((l&4)!==0)return;let f=l&1,d=l&2;if(a===0){o===1&&(S(e,s),e.lineWidth=3.6,e.strokeStyle="#735f4d",e.stroke(),e.lineWidth=2.5,e.strokeStyle="#46433c",e.stroke(),e.lineWidth=1.6,e.strokeStyle="#998b75",e.stroke());return}if(!(a===1&&o===0)){if(o===0)S(e,s),e.lineWidth=i+(a<3?1.3:a<5?3.6:6.8),e.strokeStyle=d?"#88837b":a<3?"#afa99f":"#b6ad9f",e.stroke(),e.lineWidth=i+.76,e.strokeStyle="#807f79",e.stroke();else if(o===1)S(e,s),e.lineWidth=i,e.strokeStyle=a===1?"#c2b7a2":a===2?"#959390":a<4?"#77777a":"#585c64",e.stroke();else if(r&&a>=4&&i>=6){let h=P(Math.round((i-1.25)/3.5),2,6);for(let p=0;p<=h;p++){let m=p===0||p===h,n=(i-1.32)*(p/h-.5),u=p===Math.floor(h/2)&&!f;e.lineWidth=m?.136:u?.19:.145,e.strokeStyle=u?"#e8b756":m?"#ddddd1":"#dad8c8",!m&&!u&&e.setLineDash([3.8,5.75]),e.beginPath();for(let b=0;b<s.length;b+=2){let z=Math.max(0,b-2),x=Math.min(b+2,s.length-2),C=s[x]-s[z],W=s[x+1]-s[z+1],D=Math.hypot(C,W)||1,A=s[b]*.1-W/D*n,U=s[b+1]*.1+C/D*n;b===0?e.moveTo(A,U):e.lineTo(A,U)}e.stroke(),e.setLineDash([])}}}}function H(e,t){e.save(),e.translate(-.4,.8),e.lineCap="butt";function o(a,i){e.beginPath(),e.arc(0,0,a,0,w),e.fillStyle=i,e.fill()}function r(a,i,l,s=[]){e.beginPath(),e.arc(0,0,a,0,w),e.lineWidth=l,e.strokeStyle=i,e.setLineDash(s),e.stroke(),e.setLineDash([])}o(64.65,"#555962"),o(45.5,"#c8bfa8"),o(44.35,"#657b38"),r(46.22,"#d7d6bc",.29),r(47.02,"#c9c3a0",.18),r(50.38,"#dbd9cf",.18,[3.3,5.25]),r(54.08,"#e4e2db",.17,[3.3,5.25]),r(57.87,"#e8e6db",.19,[3.54,5.76]),r(61.61,"#e6e4db",.18,[3.54,6.7]);for(let a=0;a<4;a++){e.rotate(g/2),e.strokeStyle="#eae8df",e.lineWidth=.18,e.beginPath(),e.arc(0,0,63.94,.49,1.09),e.stroke(),e.fillStyle="#e5e1cb";for(let i=0;i<3;i++){let l=49.04+i*4;e.beginPath(),e.moveTo(-1.9,l-.094),e.lineTo(.86,l-.094),e.lineTo(.86,l-.352),e.lineTo(2,l),e.lineTo(.86,l+.353),e.lineTo(.86,l+.093),e.lineTo(-1.9,l+.093),e.fill()}}o(42,"#9d946e"),o(41.35,"#626b32"),o(40.6,"#ba8a3b"),o(37,"#982d16"),e.fillStyle="#c7bfaf",e.fillRect(-20.7,-21.65,42,41.3);for(let a=0;a<4;a++)e.rotate(g/2),e.fillRect(-2.55,18.7,5.71,23.18);e.restore()}function q(e){e.fillStyle="#bbb29f",e.fillRect(-51,1019,102,59),e.fillRect(-80,1006,160,24),e.fillRect(-4,721,8,356),e.fillRect(-53,846,105,112);for(let t of[-1,1])e.save(),e.scale(t,1),e.fillStyle="#829849",e.fillRect(29,1013,46,16),e.fillRect(41,1042,20,15),e.fillStyle="#a19b86",e.fillRect(36,1029,41,6),e.fillStyle="#878568",e.fillRect(39,855,2.1,98),e.fillStyle="#99907f",e.fillRect(31,1040,2.7,37),e.restore()}function Y(e){e.fillStyle="#c1b6a5",e.fillRect(1539,4094,70,333),e.fillRect(1545,4446,60,310),e.fillRect(1503,4508,143,73);for(let t=0;t<9;t++){e.fillStyle="#578994",e.fillRect(1548.5,4137+t*29.15,50.4,24.5),e.fillStyle="#b9b09e";for(let o=0;o<4;o++)e.fillRect(1548.5,4139+t*29.15+6*o,50.4,.69)}e.fillStyle="#ada495",e.fillRect(1528,4470,92,25);for(let t=0;t<7;t++)e.fillRect(1551,4825+t*145,46.8,111)}function Q(e){e.save(),e.fillStyle="#b6ae9d",e.fillRect(-490,2213,60,61),e.fillRect(-467,2174,14,221),e.fillRect(-482,2271,44,25),e.fillRect(2378,5170,168,23),e.fillRect(2439,5114,46,252),e.fillRect(1458,-2403,245,83),e.fillStyle="#84915b";for(let t of[-1,1])e.fillRect(-460+t*22-5.1,2229,10.2,34),e.fillRect(2462+t*33-9,5174,18,16),e.fillRect(1581+t*65-18,-2379,36,42);e.fillStyle="#977f6a";for(let t=0;t<9;t++)e.fillRect(1472,-2391+t*7,218,.38);e.restore()}function X(e){e.save(),e.translate(6968,-12982),e.rotate(.133);function t(l,s,f){e.strokeStyle=f,e.lineWidth=s,e.beginPath();for(let d of l)e.lineTo(d[0],d[1]);e.stroke()}function o(l,s,f,d,h){e.beginPath(),e.ellipse(l,s,f,d,0,0,w),e.fillStyle=h,e.fill()}e.fillStyle="#697f44",e.fillRect(-321,-278,1090,561);let r="#566f39",a="#bdb7aa",i="#ab9b82";for(let l of[-1,1]){let s=[];for(let f=0;f<75;f++){let d=-298+14*f,h=l*(216+24*Math.sin(d*.039)+7*Math.sin(d*.105));s.push([d,h]),o(d,h+23*l,11,19,r)}t(s,5.4,i);for(let f=0;f<8;f++){let d=189+f*11.1,h=[];for(let p=0;p<=20;p++)h.push([d*Math.sin(p*g/20),l*(d-36)*Math.cos(p*g/20)]);f%3===0&&t(h,5.9,a)}t([[221,l*18],[301,l*26],[366,l*54],[659,l*54],[728,l*26]],10.15,a),t([[286,l*12],[684,l*12]],4.5,i),t([[296,l*37],[472,l*36],[566,l*39],[709,l*44]],6.7,r);for(let f=0;f<11;f++)o(337+f*30,26*l,10.2,5.8,"#425c29")}t([[-632,0],[-123,0]],38,a),t([[-607,6],[-205,6]],3.6,"#817c72");for(let l=-533;l<-169;l+=31)for(let s of[-27,27])o(l,s,11,5,r);o(0,0,186,194,a),o(260,0,75,75,a),o(415,190,141,139,a),e.fillStyle=a,e.fillRect(379,-273,217,175),e.restore()}function J(e){e.save(),e.fillStyle="#aea79b",e.fillRect(-6311,7122,260,109),e.fillRect(-6142,7299,379,161),e.fillStyle="#6e8037";for(let t=-6688;t<-5483;t+=34)if(!(Math.abs(t+6166)<36||Math.abs(t+5747)<42)){e.fillRect(t,7265.8,30.4,5.5);for(let o of[-1,1])e.fillRect(t,7266+22*o,27.43,5.09)}e.fillStyle="#bdb9a7";for(let t=0;t<23;t++)e.fillRect(-6139,7248+1.73*t,5.33,.848),e.fillRect(-6200,7248+1.73*t,5.33,.848),e.fillRect(-5778,7248+1.73*t,5.33,.848);e.restore()}function I(e,t,o,r,a,i){let{width:l,height:s}=e.canvas;e.resetTransform(),e.fillStyle="#a49e90",e.fillRect(0,0,l,s),e.scale(l/a,l/a),e.translate(a/2-o,a/l*s/2-r);let f,d,h,p;if(i){let n=t.world.near(o,r,a*.5+35);h=n.filter(u=>u.type===1).sort((u,b)=>u.k-b.k),d=n.filter(u=>u.type===2).sort((u,b)=>u.k-b.k),f=n.filter(u=>u.type===3),p=n.filter(u=>u.type===4)}else({blocks:f,land:h,roads:d,trees:p}=t);let m=(n,u,b)=>!i||Math.abs(n-o)<b+a/2&&Math.abs(u-r)<b+a/2;for(let n of h)R(e,n.rs),e.fillStyle=N[n.k],e.fill("evenodd"),n.k===6&&(e.strokeStyle="#948e72",e.lineWidth=.91,e.stroke());if(e.lineJoin="round",e.lineCap="round",i&&(m(7120,-12982,1260)||m(-6022,7304,1260)))for(let n of f)n.h<7||n.c-n.a<8||n.d-n.b<8||(R(e,n.rs),e.strokeStyle=n.h>28?"#81875b":"#9a9680",e.lineWidth=n.h>28?19:9,e.stroke(),e.strokeStyle="#b6b1a6",e.lineWidth=n.h>28?14.4:7,e.stroke(),e.strokeStyle="#8c8982",e.lineWidth=n.h>28?10.2:4.8,e.stroke(),e.strokeStyle="#b3afa4",e.lineWidth=n.h>28?4.6:2.2,e.stroke());m(1574,4600,800)&&Y(e),m(7154,-12978,1300)&&X(e),i&&m(7120,-12982,1170)&&j(e),Q(e);for(let n=0;n<(i?3:2);n++)for(let u of d)_(e,u,n,i);if(m(0,0,80)&&H(e,i),m(0,899,250)&&q(e),m(-6010,7247,800)&&J(e),i&&m(-6010,7247,816)&&F(e),m(-200,-65,220)){e.fillStyle="#b9ae9c",e.fillRect(-349,-64,62,23);for(let n=-258;n<=-162;n+=8.1)for(let u=-56;u<=-21;u+=8.2)e.fillStyle="#72834c",e.fillRect(n,u,5.93,5.93)}if(e.save(),e.globalCompositeOperation="multiply",e.strokeStyle="rgba(52,48,43,.19)",i)for(let n of f)R(e,n.rs),e.lineWidth=6.8,e.globalAlpha=.35,e.stroke(),e.lineWidth=2.42,e.globalAlpha=.6,e.stroke(),e.lineWidth=.86,e.globalAlpha=1,e.stroke();else{e.fillStyle="rgba(54,56,49,.42)";for(let{rs:n,h:u}of f)e.save(),e.translate(u*.24,-u*.21),R(e,n),e.fill("evenodd"),e.restore()}if(e.fillStyle="rgba(26,43,19,.27)",i)for(let n of p)e.beginPath(),e.arc(n.x,n.z,n.h*.31,0,w),e.fill(),e.beginPath(),e.ellipse(n.x+.28*n.h,n.z-.27*n.h,n.h*.54,n.h*.37,-.61,0,w),e.fill();else for(let n of p)e.fillRect(n.x-2.75,n.z-2.75,5.5,5.5);e.restore()}var k,O;onmessage=e=>{let{token:t,items:o,x:r,z:a,width:i,span:l}=e.data;(!k||k.width!==i)&&(k=new OffscreenCanvas(i,i),O=k.getContext("2d",{alpha:!1,willReadFrequently:!0})),I(O,{world:{near:()=>o}},r,a,l,!0);let s=k.transferToImageBitmap();postMessage({image:s,x:r,z:a,token:t},[s])};})();
+</script>
+<script>
+(async function(){
+  const MANIFEST = [{"key":"city","file":"city.gz","size":13574872},{"key":"xian","file":"xian.glb.gz","size":11908800},{"key":"sky0","file":"sky0.jpg","size":439605},{"key":"sky2","file":"sky2.jpg","size":162026},{"key":"surfaces","file":"surfaces.jpg","size":910310},{"key":"wide","file":"wide.webp","size":6302992},{"key":"skyline","file":"skyline.bin","size":16384},{"key":"canopy","file":"canopy.webp","size":518016},{"key":"sentinel","file":"sentinel.jpg","size":9285822},{"key":"brocade","file":"brocade.jpg","size":690254}];
+  const bar = document.getElementById("bar");
+  const text = document.getElementById("loadingText");
+  const totalBytes = MANIFEST.reduce((s, x) => s + x.size, 0);
+  const loadedMap = new Map();
+  let lastPaint = 0;
+
+  function renderProgress(force){
+    const now = performance.now();
+    if(!force && now - lastPaint < 80) return;
+    lastPaint = now;
+    let done = 0;
+    for(const v of loadedMap.values()) done += v;
+    const ratio = totalBytes > 0 ? Math.min(1, done / totalBytes) : 1;
+    const pct = (ratio * 52).toFixed(1);
+    if(bar) bar.style.width = pct + '%';
+    if(text) text.textContent = '下载西安三维底图与地标资源 ' + (done / 1048576).toFixed(1) + ' / ' + (totalBytes / 1048576).toFixed(1) + ' MB (' + Math.round(ratio * 100) + '%)';
+  }
+
+  async function downloadOne(item){
+    let lastErr;
+    for(let attempt = 0; attempt < 3; attempt++){
+      try{
+        const res = await fetch('../assets/shared/' + item.file);
+        if(!res.ok) throw new Error('HTTP ' + res.status + ' ' + item.file);
+        if(!res.body || !res.body.getReader){
+          const buf = new Uint8Array(await res.arrayBuffer());
+          loadedMap.set(item.key, buf.byteLength);
+          renderProgress(false);
+          return buf;
+        }
+        const reader = res.body.getReader();
+        const chunks = [];
+        let received = 0;
+        while(true){
+          const { done, value } = await reader.read();
+          if(done) break;
+          chunks.push(value);
+          received += value.byteLength;
+          loadedMap.set(item.key, received);
+          renderProgress(false);
+        }
+        const out = new Uint8Array(received);
+        let offset = 0;
+        for(const c of chunks){ out.set(c, offset); offset += c.byteLength; }
+        return out;
+      }catch(e){
+        lastErr = e;
+        if(attempt < 2) await new Promise(r => setTimeout(r, 600 * (attempt + 1)));
+      }
+    }
+    throw lastErr;
+  }
+
+  try{
+    window.__WEB_ASSETS__ = new Map();
+    const queue = MANIFEST.slice();
+    const concurrency = 4;
+    async function worker(){
+      while(queue.length){
+        const item = queue.shift();
+        const bytes = await downloadOne(item);
+        window.__WEB_ASSETS__.set(item.key, bytes);
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(concurrency, MANIFEST.length) }, worker));
+    renderProgress(true);
+    if(text) text.textContent = '底图下载完成，正在启动三维引擎...';
+    const script = document.createElement('script');
+    script.src = "./app.js";
+    script.onerror = function(){
+      if(text) text.textContent = '引擎脚本加载失败，请刷新重试。';
+      const reload = document.getElementById('reload');
+      if(reload) reload.hidden = false;
+    };
+    document.body.appendChild(script);
+  }catch(err){
+    console.error(err);
+    if(text) text.textContent = '资源下载失败，请检查网络后刷新重试。';
+    const reload = document.getElementById('reload');
+    if(reload) reload.hidden = false;
+  }
+})();
+</script>
+</body></html>

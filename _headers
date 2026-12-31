@@ -1,0 +1,8 @@
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/freeflight/*.js
+  Cache-Control: public, max-age=86400
+
+/hanfeng/*.js
+  Cache-Control: public, max-age=86400
